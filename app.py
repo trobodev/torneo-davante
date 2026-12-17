@@ -88,12 +88,10 @@ for nombre, valor in {
 # --- SIDEBAR: DATOS Y CONFIGURACIÓN ---
 st.sidebar.header("📥 Participantes")
 
-url = st.sidebar.text_input(
-    "URL del CSV publicado",
-    value=url_por_defecto(),
-    type="password",
-    help="Hoja de Google → Archivo → Compartir → Publicar en la web → CSV",
-)
+# La URL se lee solo de los Secrets: no se muestra en la página
+url = url_por_defecto()
+if not url:
+    st.sidebar.error("Falta la URL del CSV. Añádela en Secrets como CSV_URL.")
 
 if st.sidebar.button("🔄 Actualizar participantes", width="stretch", type="primary"):
     cargar_participantes(url)
@@ -128,8 +126,14 @@ for juego, inicial in CONFIG_INICIAL.items():
         config[juego] = {"formato": formato, "tam": int(tam), "icono": inicial["icono"]}
 
 semilla_txt = st.sidebar.text_input(
-    "Semilla (opcional)",
-    help="Con el mismo número salen siempre los mismos emparejamientos. Vacío = aleatorio.",
+    "🔢 Código de sorteo (opcional)",
+    placeholder="Vacío = sorteo al azar",
+    help=(
+        "Déjalo vacío para un sorteo totalmente aleatorio. "
+        "Cada sorteo muestra su código: si lo escribes aquí y vuelves a generar "
+        "con los mismos jugadores, salen exactamente los mismos emparejamientos. "
+        "Sirve para repetir o demostrar un sorteo."
+    ),
 )
 
 # --- CABECERA ---
@@ -137,7 +141,7 @@ st.title("🎮 Torneo de videojuegos")
 
 df = st.session_state.participantes
 if df is None:
-    st.info("Pega la URL del CSV publicado en la barra lateral y pulsa **🔄 Actualizar participantes**.")
+    st.info("Todavía no hay participantes cargados. Pulsa **🔄 Actualizar participantes** en la barra lateral.")
     st.stop()
 
 st.caption(
@@ -243,7 +247,7 @@ def mostrar_juego(juego: str, cfg: dict):
     if res is None:
         return
 
-    st.caption(f"Generado a las {res['hora']} · semilla {res['semilla']}")
+    st.caption(f"Generado a las {res['hora']} · código de sorteo: **{res['semilla']}**")
     if res["formato"] != cfg["formato"] or res["tam"] != cfg["tam"]:
         st.warning("Has cambiado el formato desde que se generaron. Vuelve a pulsar 🎲 para aplicarlo.")
     if res["jugadores"] != sorted(df_juego["Jugador"]):
