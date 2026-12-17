@@ -1,0 +1,214 @@
+"""
+Lógica del torneo: limpieza de los datos de la hoja y generación de emparejamientos.
+
+Este módulo NO usa Streamlit a propósito: así se puede probar por separado
+(por ejemplo, desde la terminal) y la app solo se encarga de la interfaz.
+"""
+import math
+import random
+import unicodedata
+
+import pandas as pd
+
+# Columnas que la app necesita y palabras clave para encontrarlas en la hoja.
+# Se buscan por "contiene", así que da igual que la cabecera sea "Clase (salón)"
+# o "Categorías (juegos)".
+COLUMNAS = {
+    "Nombre": ("nombre",),
+    "Apellido": ("apellido",),
+    "Clase": ("clase", "curso"),
+    "Juegos": ("categor", "juego"),
+    "Equipo": ("equipo",),
+}
+OBLIGATORIAS = {"Nombre", "Juegos"}
+
+
+def clave(texto) -> str:
+    """Normaliza un texto para compararlo: sin tildes, minúsculas y espacios simples.
+
+    "  Los  Pingüinos " -> "los pinguinos"
+    """
+    if texto is None or (isinstance(texto, float) and math.isnan(texto)):
+        return ""
+    texto = unicodedata.normalize("NFKD", str(texto))
+    texto = "".join(c for c in texto if not unicodedata.combining(c))
+    return " ".join(texto.lower().split())
+
+
+def normalizar_juego(texto: str) -> str:
+    """Unifica las distintas formas de escribir cada juego."""
+    low = clave(texto)
+    if not low:
+        return ""
+    if "counter" in low or low in ("cs", "cs2", "csgo", "cs:go"):
+        return "Counter-Strike"
+    if "league of legends" in low or low == "lol":
+        return "League of Legends"
+    if "rocket" in low:
+        return "Rocket League"
+    if "fall guys" in low or "fallguys" in low:
+        return "Fall Guys"
+    return str(texto).strip()
+
+
+def separar_juegos(texto) -> list:
+    """'League of Legends, Counter-Strike' -> ['Counter-Strike', 'League of Legends']"""
+    partes = str(texto).split(",")
+    return sorted({normalizar_juego(p) for p in partes if clave(p)})
+
+
+def detectar_columnas(df: pd.DataFrame):
+    """Devuelve {columna_original: nombre_interno} y la lista de columnas que faltan."""
+    renombrar = {}
+    for destino, palabras in COLUMNAS.items():
+        for col in df.columns:
+            if col in renombrar:
+                continue
+            if any(p in clave(col) for p in palabras):
+                renombrar[col] = destino
+                break
+    faltan = [c for c in COLUMNAS if c not in renombrar.values()]
+    return renombrar, faltan
+
+
+def limpiar_participantes(df_raw: pd.DataFrame):
+    """Convierte el CSV de la hoja en una tabla limpia de participantes únicos.
+
+    Devuelve (tabla, número_de_respuestas_duplicadas_descartadas).
+    Si alguien rellenó el formulario varias veces, se queda la ÚLTIMA respuesta
+    (el formulario añade las filas en orden cronológico).
+    """
+    renombrar, faltan = detectar_columnas(df_raw)
+    if OBLIGATORIAS & set(faltan):
+        raise ValueError(
+            f"No encuentro las columnas {sorted(OBLIGATORIAS & set(faltan))} en la hoja. "
+            f"Columnas recibidas: {list(df_raw.columns)}"
+        )
+
+    df = df_raw.rename(columns=renombrar)[list(renombrar.values())].copy()
+    for col in COLUMNAS:
+        if col not in df.columns:
+            df[col] = ""
+
+    df = df.fillna("")
+    for col in COLUMNAS:
+        df[col] = df[col].astype(str).str.strip()
+
+    df = df[df["Nombre"] != ""]
+    df["Clave"] = df["Nombre"].map(clave) + "|" + df["Apellido"].map(clave)
+
+    total = len(df)
+    df = df.drop_duplicates(subset="Clave", keep="last")
+    duplicados = total - len(df)
+
+    df["Juegos"] = df["Juegos"].map(separar_juegos)
+    df["Jugador"] = (df["Nombre"] + " " + df["Apellido"]).str.strip()
+
+    columnas = ["Jugador", "Nombre", "Apellido", "Clase", "Juegos", "Equipo", "Clave"]
+    return df[columnas].reset_index(drop=True), duplicados
+
+
+def jugadores_de(df: pd.DataFrame, juego: str) -> pd.DataFrame:
+    """Filas de los participantes que marcaron ese juego."""
+    return df[df["Juegos"].map(lambda juegos: juego in juegos)]
+
+
+# ---------------------------------------------------------------------------
+# Emparejamientos
+# ---------------------------------------------------------------------------
+
+def duelos(participantes, rng: random.Random):
+    """Empareja de dos en dos al azar (sirve para jugadores o para equipos).
+
+    Devuelve (lista_de_partidos, quien_descansa). Si el número es impar,
+    el último pasa directamente a la siguiente ronda.
+    """
+    lista = list(participantes)
+    rng.shuffle(lista)
+    partidos = [(lista[i], lista[i + 1]) for i in range(0, len(lista) - 1, 2)]
+    descansa = lista[-1] if len(lista) % 2 else None
+    return partidos, descansa
+
+
+def partidas_grupales(jugadores, maximo: int, rng: random.Random):
+    """Reparte a los jugadores en partidas de como mucho `maximo` personas.
+
+    Las partidas quedan equilibradas: con 23 jugadores y máximo 10 salen
+    3 partidas de 8, 8 y 7 (en vez de 10, 10 y 3).
+    """
+    lista = list(jugadores)
+    rng.shuffle(lista)
+    if not lista:
+        return []
+    num_partidas = math.ceil(len(lista) / maximo)
+    partidas = [[] for _ in range(num_partidas)]
+    for i, jugador in enumerate(lista):
+        partidas[i % num_partidas].append(jugador)
+    return partidas
+
+
+def formar_equipos(df_juego: pd.DataFrame, tam: int, rng: random.Random):
+    """Forma equipos de `tam` jugadores priorizando los equipos inscritos.
+
+    1. Los que escribieron el mismo nombre de equipo van juntos. Se compara sin
+       tildes, mayúsculas ni espacios de más ("Los Pros" = "los  pros").
+    2. Si un equipo tiene más de `tam` jugadores, se divide.
+    3. Los equipos incompletos se completan con jugadores sin equipo, empezando
+       por los que están más cerca de completarse.
+    4. Con el resto de jugadores sueltos se forman equipos aleatorios.
+    5. Los que sobran quedan como suplentes.
+
+    Devuelve (equipos, suplentes, avisos). Cada equipo es un diccionario:
+    {"Equipo": nombre, "Miembros": [...], "Añadidos": [...], "Origen": texto}
+    """
+    avisos = []
+    grupos = {}  # clave del equipo -> {"nombre": nombre original, "miembros": [...]}
+    solos = []
+
+    for _, fila in df_juego.iterrows():
+        k = clave(fila["Equipo"])
+        if k:
+            grupo = grupos.setdefault(k, {"nombre": fila["Equipo"], "miembros": []})
+            grupo["miembros"].append(fila["Jugador"])
+        else:
+            solos.append(fila["Jugador"])
+
+    equipos = []
+    for grupo in grupos.values():
+        miembros = grupo["miembros"]
+        rng.shuffle(miembros)
+        if len(miembros) > tam:
+            avisos.append(
+                f"«{grupo['nombre']}» tiene {len(miembros)} jugadores (máximo {tam}): "
+                f"se ha dividido en varios equipos."
+            )
+        trozos = [miembros[i:i + tam] for i in range(0, len(miembros), tam)]
+        for n, trozo in enumerate(trozos, start=1):
+            nombre = grupo["nombre"] if n == 1 else f"{grupo['nombre']} ({n})"
+            equipos.append({"Equipo": nombre, "Miembros": trozo, "Añadidos": [], "Origen": "Inscrito"})
+
+    rng.shuffle(solos)
+
+    # Completar equipos incompletos (primero los que tienen más miembros)
+    for equipo in sorted(equipos, key=lambda e: -len(e["Miembros"])):
+        while len(equipo["Miembros"]) < tam and solos:
+            jugador = solos.pop()
+            equipo["Miembros"].append(jugador)
+            equipo["Añadidos"].append(jugador)
+            equipo["Origen"] = "Inscrito + completado"
+
+    # Equipos aleatorios con los jugadores sueltos que quedan
+    n = 1
+    while len(solos) >= tam:
+        miembros = [solos.pop() for _ in range(tam)]
+        equipos.append({"Equipo": f"Equipo aleatorio {n}", "Miembros": miembros,
+                        "Añadidos": [], "Origen": "Aleatorio"})
+        n += 1
+
+    suplentes = solos
+
+    for equipo in equipos:
+        if len(equipo["Miembros"]) < tam:
+            avisos.append(f"«{equipo['Equipo']}» está incompleto ({len(equipo['Miembros'])}/{tam}).")
+
+    return equipos, suplentes, avisos
