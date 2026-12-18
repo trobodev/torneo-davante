@@ -151,6 +151,32 @@ def duelos(participantes, rng: random.Random):
     return partidos, descansa
 
 
+def duelos_sin_repetir_grupo(equipos, rng: random.Random, intentos: int = 200):
+    """Como duelos(), pero evita que se enfrenten dos equipos del mismo grupo
+    (por ejemplo "Los Pros" contra "Los Pros (2)").
+
+    Prueba varios sorteos y se queda con el primero sin choques. Si no hay
+    ninguno posible (por ejemplo, solo hay dos equipos y son del mismo grupo),
+    se queda con el que tenga menos. Como usa el mismo `rng`, el código de
+    sorteo sigue repitiendo exactamente el mismo resultado.
+    """
+    grupo_de = {e["Equipo"]: e.get("Grupo") for e in equipos}
+    nombres = [e["Equipo"] for e in equipos]
+
+    def choques(partidos):
+        return sum(1 for a, b in partidos if grupo_de[a] and grupo_de[a] == grupo_de[b])
+
+    mejor = None
+    for _ in range(intentos):
+        partidos, descansa = duelos(nombres, rng)
+        n = choques(partidos)
+        if mejor is None or n < mejor[0]:
+            mejor = (n, partidos, descansa)
+        if n == 0:
+            break
+    return mejor[1], mejor[2]
+
+
 def partidas_grupales(jugadores, maximo: int, rng: random.Random):
     """Reparte a los jugadores en partidas de como mucho `maximo` personas.
 
@@ -210,7 +236,8 @@ def formar_equipos(df_juego: pd.DataFrame, tam: int, rng: random.Random):
         trozos = [miembros[i:i + tam] for i in range(0, len(miembros), tam)]
         for n, trozo in enumerate(trozos, start=1):
             nombre = grupo["nombre"] if n == 1 else f"{grupo['nombre']} ({n})"
-            equipos.append({"Equipo": nombre, "Miembros": trozo, "Añadidos": [], "Origen": "Inscrito"})
+            equipos.append({"Equipo": nombre, "Miembros": trozo, "Añadidos": [],
+                            "Origen": "Inscrito", "Grupo": clave(grupo["nombre"])})
 
     rng.shuffle(solos)
 
@@ -227,7 +254,7 @@ def formar_equipos(df_juego: pd.DataFrame, tam: int, rng: random.Random):
     while len(solos) >= tam:
         miembros = [solos.pop() for _ in range(tam)]
         equipos.append({"Equipo": f"Equipo aleatorio {n}", "Miembros": miembros,
-                        "Añadidos": [], "Origen": "Aleatorio"})
+                        "Añadidos": [], "Origen": "Aleatorio", "Grupo": None})
         n += 1
 
     suplentes = solos

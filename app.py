@@ -20,6 +20,7 @@ import streamlit as st
 from emparejamientos import (
     clave,
     duelos,
+    duelos_sin_repetir_grupo,
     formar_equipos,
     jugadores_de,
     limpiar_participantes,
@@ -190,7 +191,7 @@ def generar(juego: str, cfg: dict, df_juego: pd.DataFrame):
         resultado["partidas"] = partidas_grupales(jugadores, cfg["tam"], rng)
     else:
         equipos, suplentes, avisos = formar_equipos(df_juego, cfg["tam"], rng)
-        partidos, descansa = duelos([e["Equipo"] for e in equipos], rng)
+        partidos, descansa = duelos_sin_repetir_grupo(equipos, rng)
         resultado.update(equipos=equipos, suplentes=suplentes, avisos=avisos,
                          partidos=partidos, descansa=descansa)
     st.session_state.resultados[juego] = resultado
