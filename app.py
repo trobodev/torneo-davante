@@ -10,6 +10,7 @@ Para ejecutarla en local:  streamlit run app.py
 """
 import random
 from collections import Counter
+from pathlib import Path
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -30,8 +31,15 @@ from emparejamientos import (
 # Configuración de la página
 st.set_page_config(
     page_title="Press Start · Davante",
-    page_icon=":material/sports_esports:",
+    page_icon=str(Path(__file__).parent / "icono_davante.png"),
     layout="wide",
+)
+
+# Logo arriba a la izquierda; con la barra lateral cerrada se ve solo el icono
+st.logo(
+    str(Path(__file__).parent / "logo_davante.png"),
+    size="large",
+    icon_image=str(Path(__file__).parent / "icono_davante.png"),
 )
 
 ZONA = ZoneInfo("Europe/Madrid")  # el servidor de Streamlit Cloud va en hora UTC
