@@ -9,6 +9,7 @@ Webapp del torneo de videojuegos.
 Para ejecutarla en local:  streamlit run app.py
 """
 import random
+from collections import Counter
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -299,6 +300,11 @@ def mostrar_juego(juego: str, cfg: dict):
     )
 
 
+def forma_mas_comun(nombres) -> str:
+    """De todas las formas de escribir un equipo, la que más se repite."""
+    return Counter(" ".join(str(n).split()) for n in nombres).most_common(1)[0][0]
+
+
 # --- PESTAÑAS ---
 pestanas = st.tabs(["👥 Participantes"] + [f"{cfg['icono']} {juego}" for juego, cfg in config.items()])
 
@@ -323,7 +329,7 @@ with pestanas[0]:
     if not equipos.empty:
         st.markdown("#### Equipos inscritos")
         resumen = (equipos.assign(K=equipos["Equipo"].map(clave))
-                   .groupby("K").agg(Equipo=("Equipo", "first"), Jugadores=("Jugador", ", ".join),
+                   .groupby("K").agg(Equipo=("Equipo", forma_mas_comun), Jugadores=("Jugador", ", ".join),
                                      Total=("Jugador", "count"))
                    .reset_index(drop=True))
         st.dataframe(resumen, width="stretch", hide_index=True)
