@@ -29,8 +29,8 @@ from emparejamientos import (
 
 # Configuración de la página
 st.set_page_config(
-    page_title="Torneo de videojuegos",
-    page_icon="🎮",
+    page_title="Press Start · Davante",
+    page_icon=":material/sports_esports:",
     layout="wide",
 )
 
@@ -39,12 +39,13 @@ FORMATOS = ["1 vs 1", "Equipos", "Partidas grupales"]
 
 # Formato inicial de cada juego (se puede cambiar en la barra lateral)
 CONFIG_INICIAL = {
-    "Counter-Strike":    {"formato": "Equipos",           "tam": 5,  "icono": "🔫"},
-    "League of Legends": {"formato": "1 vs 1",            "tam": 2,  "icono": "🧙"},
-    "Rocket League":     {"formato": "1 vs 1",            "tam": 2,  "icono": "🚗"},
-    "Fall Guys":         {"formato": "Partidas grupales", "tam": 10, "icono": "👑"},
+    "Counter-Strike":    {"formato": "Equipos",           "tam": 5,  "icono": ":material/my_location:"},
+    "League of Legends": {"formato": "1 vs 1",            "tam": 2,  "icono": ":material/shield:"},
+    "Rocket League":     {"formato": "1 vs 1",            "tam": 2,  "icono": ":material/directions_car:"},
+    "Fall Guys":         {"formato": "Partidas grupales", "tam": 10, "icono": ":material/emoji_events:"},
 }
 TAM_POR_DEFECTO = {"Equipos": 5, "Partidas grupales": 10}
+COLOR_ACENTO = "#5B8DEF"  # el mismo que primaryColor en .streamlit/config.toml
 
 
 def url_por_defecto() -> str:
@@ -88,7 +89,7 @@ for nombre, valor in {
         st.session_state[nombre] = valor
 
 # --- SIDEBAR: DATOS Y CONFIGURACIÓN ---
-st.sidebar.header("📥 Participantes")
+st.sidebar.header("Participantes")
 
 # La URL se lee solo de los Secrets: no se muestra en la página
 url = url_por_defecto()
@@ -109,7 +110,7 @@ if st.session_state.actualizado:
         "Google puede tardar unos minutos en reflejar las respuestas nuevas."
     )
 
-st.sidebar.header("🎮 Formato por juego")
+st.sidebar.header("Formato por juego")
 config = {}
 for juego, inicial in CONFIG_INICIAL.items():
     with st.sidebar.expander(f"{inicial['icono']} {juego}"):
@@ -128,7 +129,7 @@ for juego, inicial in CONFIG_INICIAL.items():
         config[juego] = {"formato": formato, "tam": int(tam), "icono": inicial["icono"]}
 
 semilla_txt = st.sidebar.text_input(
-    "🔢 Código de sorteo (opcional)",
+    "Código de sorteo (opcional)",
     placeholder="Vacío = sorteo al azar",
     help=(
         "Déjalo vacío para un sorteo totalmente aleatorio. "
@@ -139,7 +140,8 @@ semilla_txt = st.sidebar.text_input(
 )
 
 # --- CABECERA ---
-st.title("🎮 Torneo de videojuegos")
+st.caption("TORNEO DE VIDEOJUEGOS · EMPAREJAMIENTOS")
+st.title("Press Start · Davante")
 
 df = st.session_state.participantes
 if df is None:
@@ -152,9 +154,9 @@ st.caption(
 )
 
 columnas = st.columns(len(config) + 1)
-columnas[0].metric("👥 Participantes", len(df))
+columnas[0].metric("Participantes", len(df))
 for col, (juego, cfg) in zip(columnas[1:], config.items()):
-    col.metric(f"{cfg['icono']} {juego}", len(jugadores_de(df, juego)))
+    col.metric(juego, len(jugadores_de(df, juego)))
 
 st.divider()
 
@@ -226,7 +228,8 @@ def mostrar_juego(juego: str, cfg: dict):
     df_juego = jugadores_de(df, juego)
     detalle = "" if cfg["formato"] == "1 vs 1" else f" (máx. {cfg['tam']})" if cfg["formato"] == "Partidas grupales" \
         else f" ({cfg['tam']} vs {cfg['tam']})"
-    st.subheader(f"{cfg['icono']} {juego} · {cfg['formato']}{detalle}")
+    st.subheader(f"{juego}")
+    st.caption(f"{cfg['formato']}{detalle}")
     st.write(f"**{len(df_juego)}** jugadores apuntados.")
 
     if cfg["formato"] == "Equipos":
@@ -251,12 +254,12 @@ def mostrar_juego(juego: str, cfg: dict):
 
     st.caption(f"Generado a las {res['hora']} · código de sorteo: **{res['semilla']}**")
     if res["formato"] != cfg["formato"] or res["tam"] != cfg["tam"]:
-        st.warning("Has cambiado el formato desde que se generaron. Vuelve a pulsar 🎲 para aplicarlo.")
+        st.warning("Has cambiado el formato desde que se generaron. Vuelve a pulsar «Generar emparejamientos» para aplicarlo.")
     if res["jugadores"] != sorted(df_juego["Jugador"]):
-        st.warning("La lista de jugadores ha cambiado desde que se generaron. Vuelve a pulsar 🎲 si quieres incluir los cambios.")
+        st.warning("La lista de jugadores ha cambiado desde que se generaron. Vuelve a pulsar «Generar emparejamientos» si quieres incluir los cambios.")
 
     if res["formato"] == "1 vs 1":
-        tarjetas([(f"Partido {i}", [f"{a}  🆚  {b}"]) for i, (a, b) in enumerate(res["partidos"], start=1)])
+        tarjetas([(f"Partido {i}", [f"{a}  :gray[vs]  {b}"]) for i, (a, b) in enumerate(res["partidos"], start=1)])
         if res["descansa"]:
             st.info(f"**{res['descansa']}** pasa directamente a la siguiente ronda (número impar).")
 
@@ -271,12 +274,12 @@ def mostrar_juego(juego: str, cfg: dict):
 
         def lineas_equipo(nombre):
             equipo = miembros[nombre]
-            return [f"- {j}{' ➕' if j in equipo['Añadidos'] else ''}" for j in equipo["Miembros"]]
+            return [f"- {j}{' :gray[(añadido)]' if j in equipo['Añadidos'] else ''}" for j in equipo["Miembros"]]
 
         st.markdown("#### Partidos")
         for i, (a, b) in enumerate(res["partidos"], start=1):
             with st.container(border=True):
-                st.markdown(f"**Partido {i}: {a}  🆚  {b}**")
+                st.markdown(f"**Partido {i}:** {a}  :gray[vs]  {b}")
                 col_a, col_b = st.columns(2)
                 with col_a:
                     st.markdown(f"*{a}*")
@@ -287,13 +290,14 @@ def mostrar_juego(juego: str, cfg: dict):
         if res["descansa"]:
             st.info(f"**{res['descansa']}** pasa directamente a la siguiente ronda (número impar de equipos).")
             st.markdown("\n".join(lineas_equipo(res["descansa"])))
-        st.caption("➕ = jugador sin equipo añadido para completar.")
+        st.caption("(añadido) = jugador sin equipo que se ha sumado para completar.")
         if res["suplentes"]:
             st.warning("Suplentes (no llegan a formar equipo): " + ", ".join(res["suplentes"]))
 
     csv = tabla_resultado(juego, res).to_csv(index=False, sep=";").encode("utf-8-sig")
     st.download_button(
-        "⬇️ Descargar emparejamientos (CSV)",
+        "Descargar emparejamientos (CSV)",
+        icon=":material/download:",
         data=csv,
         file_name=f"emparejamientos_{clave(juego).replace(' ', '_')}.csv",
         mime="text/csv",
@@ -307,7 +311,7 @@ def forma_mas_comun(nombres) -> str:
 
 
 # --- PESTAÑAS ---
-pestanas = st.tabs(["👥 Participantes"] + [f"{cfg['icono']} {juego}" for juego, cfg in config.items()])
+pestanas = st.tabs([":material/group: Participantes"] + [f"{cfg['icono']} {juego}" for juego, cfg in config.items()])
 
 with pestanas[0]:
     conteo = pd.DataFrame(
@@ -317,10 +321,13 @@ with pestanas[0]:
     with c1:
         fig = px.bar(conteo.sort_values("Jugadores"), x="Jugadores", y="Juego", orientation="h",
                      text="Jugadores", title="Jugadores por juego")
-        fig.update_layout(height=320, showlegend=False)
+        fig.update_traces(marker_color=COLOR_ACENTO)
+        fig.update_layout(height=320, showlegend=False, plot_bgcolor="rgba(0,0,0,0)",
+                          paper_bgcolor="rgba(0,0,0,0)")
         st.plotly_chart(fig, width="stretch")
     with c2:
-        busqueda = st.text_input("🔍 Buscar participante")
+        busqueda = st.text_input("Buscar participante", placeholder="Nombre o apellido",
+                                 icon=":material/search:")
         tabla = df.assign(Juegos=df["Juegos"].map(", ".join))[["Jugador", "Clase", "Juegos", "Equipo"]]
         if busqueda:
             tabla = tabla[tabla["Jugador"].map(clave).str.contains(clave(busqueda), regex=False)]
