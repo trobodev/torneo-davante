@@ -289,7 +289,7 @@ def mostrar_juego(juego: str, cfg: dict):
         if res["suplentes"]:
             st.warning("Suplentes (no llegan a formar equipo): " + ", ".join(res["suplentes"]))
 
-    csv = tabla_resultado(juego, res).to_csv(index=False).encode("utf-8-sig")
+    csv = tabla_resultado(juego, res).to_csv(index=False, sep=";").encode("utf-8-sig")
     st.download_button(
         "⬇️ Descargar emparejamientos (CSV)",
         data=csv,

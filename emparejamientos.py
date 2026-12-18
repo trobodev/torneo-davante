@@ -6,6 +6,7 @@ Este módulo NO usa Streamlit a propósito: así se puede probar por separado
 """
 import math
 import random
+from collections import Counter
 import unicodedata
 
 import pandas as pd
@@ -19,8 +20,20 @@ COLUMNAS = {
     "Clase": ("clase", "curso"),
     "Juegos": ("categor", "juego"),
     "Equipo": ("equipo",),
+    "Marca": ("marca temporal", "timestamp"),
 }
 OBLIGATORIAS = {"Nombre", "Juegos"}
+
+
+def nombre_bonito(texto: str) -> str:
+    """Arregla nombres escritos todo en minúsculas o todo en mayúsculas.
+
+    "  mario " -> "Mario", "CANO" -> "Cano"; "María José" se queda igual.
+    """
+    texto = " ".join(str(texto).split())
+    if texto and (texto.islower() or texto.isupper()):
+        return texto.title()
+    return texto
 
 
 def clave(texto) -> str:
@@ -94,15 +107,23 @@ def limpiar_participantes(df_raw: pd.DataFrame):
     for col in COLUMNAS:
         df[col] = df[col].astype(str).str.strip()
 
-    df = df[df["Nombre"] != ""]
+    df = df[df["Nombre"] != ""].copy()
     df["Clave"] = df["Nombre"].map(clave) + "|" + df["Apellido"].map(clave)
+
+    # Si hay marca temporal, se ordena por hora: así "la última respuesta" es la
+    # más reciente aunque alguien haya pegado filas desordenadas en la hoja.
+    # dayfirst=True porque Google usa el formato español 18/12/2026 13:15:00.
+    # kind="stable" respeta el orden original de las filas sin hora.
+    if (df["Marca"] != "").any():
+        df["_hora"] = pd.to_datetime(df["Marca"], dayfirst=True, errors="coerce")
+        df = df.sort_values("_hora", kind="stable", na_position="first")
 
     total = len(df)
     df = df.drop_duplicates(subset="Clave", keep="last")
     duplicados = total - len(df)
 
     df["Juegos"] = df["Juegos"].map(separar_juegos)
-    df["Jugador"] = (df["Nombre"] + " " + df["Apellido"]).str.strip()
+    df["Jugador"] = (df["Nombre"].map(nombre_bonito) + " " + df["Apellido"].map(nombre_bonito)).str.strip()
 
     columnas = ["Jugador", "Nombre", "Apellido", "Clase", "Juegos", "Equipo", "Clave"]
     return df[columnas].reset_index(drop=True), duplicados
@@ -151,7 +172,8 @@ def formar_equipos(df_juego: pd.DataFrame, tam: int, rng: random.Random):
     """Forma equipos de `tam` jugadores priorizando los equipos inscritos.
 
     1. Los que escribieron el mismo nombre de equipo van juntos. Se compara sin
-       tildes, mayúsculas ni espacios de más ("Los Pros" = "los  pros").
+       tildes, mayúsculas ni espacios de más ("Los Pros" = "los  pros"), y se
+       muestra la forma de escribirlo que más se repite.
     2. Si un equipo tiene más de `tam` jugadores, se divide.
     3. Los equipos incompletos se completan con jugadores sin equipo, empezando
        por los que están más cerca de completarse.
@@ -168,13 +190,16 @@ def formar_equipos(df_juego: pd.DataFrame, tam: int, rng: random.Random):
     for _, fila in df_juego.iterrows():
         k = clave(fila["Equipo"])
         if k:
-            grupo = grupos.setdefault(k, {"nombre": fila["Equipo"], "miembros": []})
+            grupo = grupos.setdefault(k, {"formas": Counter(), "miembros": []})
+            grupo["formas"][" ".join(fila["Equipo"].split())] += 1
             grupo["miembros"].append(fila["Jugador"])
         else:
             solos.append(fila["Jugador"])
 
     equipos = []
     for grupo in grupos.values():
+        # Nombre a mostrar: la forma de escribirlo que más se repite
+        grupo["nombre"] = grupo["formas"].most_common(1)[0][0]
         miembros = grupo["miembros"]
         rng.shuffle(miembros)
         if len(miembros) > tam:
