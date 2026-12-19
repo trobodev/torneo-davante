@@ -30,7 +30,7 @@ from emparejamientos import (
 
 # Configuración de la página
 st.set_page_config(
-    page_title="Press Start · Davante",
+    page_title="Press Start - Torneo Davante",
     page_icon=str(Path(__file__).parent / "icono_davante.png"),
     layout="wide",
 )
@@ -97,7 +97,7 @@ for nombre, valor in {
         st.session_state[nombre] = valor
 
 # --- SIDEBAR: DATOS Y CONFIGURACIÓN ---
-st.sidebar.header("Participantes")
+st.sidebar.header("Participantes", anchor=False)
 
 # La URL se lee solo de los Secrets: no se muestra en la página
 url = url_por_defecto()
@@ -118,7 +118,7 @@ if st.session_state.actualizado:
         "Google puede tardar unos minutos en reflejar las respuestas nuevas."
     )
 
-st.sidebar.header("Formato por juego")
+st.sidebar.header("Formato por juego", anchor=False)
 config = {}
 for juego, inicial in CONFIG_INICIAL.items():
     with st.sidebar.expander(f"{inicial['icono']} {juego}"):
@@ -147,9 +147,20 @@ semilla_txt = st.sidebar.text_input(
     ),
 )
 
+# --- ACERCA DE (pie de la barra lateral) ---
+st.sidebar.divider()
+st.sidebar.caption(
+    "**Press Start - Torneo Davante**  \n"
+    "Diseño y desarrollo: **Roberto Trobo**.  \n"
+    "Python + Streamlit - [Código en GitHub](https://github.com/trobodev/torneo-davante)  \n"
+    "© 2026. Todos los derechos reservados."
+)
+
 # --- CABECERA ---
-st.caption("TORNEO DE VIDEOJUEGOS · EMPAREJAMIENTOS")
-st.title("Press Start · Davante")
+st.caption("EMPAREJAMIENTOS")
+# En una columna para que en el móvil se adapte al ancho de la pantalla
+col_titulo, _ = st.columns([3, 2])
+col_titulo.image(str(Path(__file__).parent / "titulo_press_start.png"), width="stretch")
 
 df = st.session_state.participantes
 if df is None:
@@ -157,7 +168,7 @@ if df is None:
     st.stop()
 
 st.caption(
-    f"{len(df)} participantes validados · "
+    f"{len(df)} participantes validados - "
     f"{st.session_state.duplicados} respuestas repetidas ignoradas (se usa la última de cada persona)"
 )
 
@@ -236,7 +247,7 @@ def mostrar_juego(juego: str, cfg: dict):
     df_juego = jugadores_de(df, juego)
     detalle = "" if cfg["formato"] == "1 vs 1" else f" (máx. {cfg['tam']})" if cfg["formato"] == "Partidas grupales" \
         else f" ({cfg['tam']} vs {cfg['tam']})"
-    st.subheader(f"{juego}")
+    st.subheader(juego, anchor=False)
     st.caption(f"{cfg['formato']}{detalle}")
     st.write(f"**{len(df_juego)}** jugadores apuntados.")
 
@@ -260,7 +271,7 @@ def mostrar_juego(juego: str, cfg: dict):
     if res is None:
         return
 
-    st.caption(f"Generado a las {res['hora']} · código de sorteo: **{res['semilla']}**")
+    st.caption(f"Generado a las {res['hora']} - código de sorteo: **{res['semilla']}**")
     if res["formato"] != cfg["formato"] or res["tam"] != cfg["tam"]:
         st.warning("Has cambiado el formato desde que se generaron. Vuelve a pulsar «Generar emparejamientos» para aplicarlo.")
     if res["jugadores"] != sorted(df_juego["Jugador"]):
@@ -272,7 +283,7 @@ def mostrar_juego(juego: str, cfg: dict):
             st.info(f"**{res['descansa']}** pasa directamente a la siguiente ronda (número impar).")
 
     elif res["formato"] == "Partidas grupales":
-        tarjetas([(f"Partida {i} · {len(p)} jugadores", [", ".join(p)])
+        tarjetas([(f"Partida {i} - {len(p)} jugadores", [", ".join(p)])
                   for i, p in enumerate(res["partidas"], start=1)])
 
     else:
@@ -284,7 +295,7 @@ def mostrar_juego(juego: str, cfg: dict):
             equipo = miembros[nombre]
             return [f"- {j}{' :gray[(añadido)]' if j in equipo['Añadidos'] else ''}" for j in equipo["Miembros"]]
 
-        st.markdown("#### Partidos")
+        st.subheader("Partidos", anchor=False)
         for i, (a, b) in enumerate(res["partidos"], start=1):
             with st.container(border=True):
                 st.markdown(f"**Partido {i}:** {a}  :gray[vs]  {b}")
@@ -343,7 +354,7 @@ with pestanas[0]:
 
     equipos = df[df["Equipo"].map(clave) != ""]
     if not equipos.empty:
-        st.markdown("#### Equipos inscritos")
+        st.subheader("Equipos inscritos", anchor=False)
         resumen = (equipos.assign(K=equipos["Equipo"].map(clave))
                    .groupby("K").agg(Equipo=("Equipo", forma_mas_comun), Jugadores=("Jugador", ", ".join),
                                      Total=("Jugador", "count"))
