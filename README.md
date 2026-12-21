@@ -1,4 +1,4 @@
-# Press Start - Torneo Davante
+# Press Start™ - Torneo Davante
 
 Webapp de emparejamientos para el torneo de videojuegos del Instituto Davante. Lee a los participantes que se validan en la puerta con un Google Form y genera los sorteos de cada juego.
 

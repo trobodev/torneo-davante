@@ -30,8 +30,8 @@ from emparejamientos import (
 
 # Configuración de la página
 st.set_page_config(
-    page_title="Press Start - Torneo Davante",
-    page_icon=str(Path(__file__).parent / "icono_davante.png"),
+    page_title="Press Start™ - Torneo Davante",
+    page_icon=str(Path(__file__).parent / "favicon_press_start.png"),
     layout="wide",
     initial_sidebar_state=380,  # barra lateral algo más ancha por defecto (px)
 )
@@ -164,7 +164,7 @@ semilla_txt = st.sidebar.text_input(
 # --- ACERCA DE (pie de la barra lateral) ---
 st.sidebar.divider()
 st.sidebar.caption(
-    "**Press Start - Torneo Davante**  \n"
+    "**Press Start™ - Torneo Davante**  \n"
     "Diseño y desarrollo: **Roberto Trobo**.  \n"
     "Python + Streamlit - [Código en GitHub](https://github.com/trobodev/torneo-davante)  \n"
     "Tema visual: [Vantage, de Hallmark](https://github.com/nutlope/hallmark) (MIT)  \n"
@@ -293,7 +293,7 @@ def mostrar_juego(juego: str, cfg: dict):
     if res is None:
         return
 
-    st.caption(f"Generado a las {res['hora']} - código de sorteo: **{res['semilla']}**")
+    st.caption(f"Generado a las {res['hora']} - Código de sorteo: **{res['semilla']}**")
     if res["formato"] != cfg["formato"] or res["tam"] != cfg["tam"]:
         st.warning("Has cambiado el formato desde que se generaron. Vuelve a pulsar «Generar emparejamientos» para aplicarlo.")
     if res["jugadores"] != sorted(df_juego["Jugador"]):
