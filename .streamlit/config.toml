@@ -1,4 +1,4 @@
-# Tema basado en "Vantage" de Hallmark (github.com/nutlope/hallmark, licencia MIT)
+# Tema basado en "Vantage" de Hallmark (github.com/nutlope/hallmark, licencia MIT), con acento verde terminal
 [theme]
 base = "dark"
 primaryColor = "#5FD068"
