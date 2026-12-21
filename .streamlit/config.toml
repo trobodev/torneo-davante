@@ -1,8 +1,22 @@
+# Tema basado en "Vantage" de Hallmark (github.com/nutlope/hallmark, licencia MIT)
 [theme]
 base = "dark"
-primaryColor = "#5B8DEF"
-backgroundColor = "#111318"
-secondaryBackgroundColor = "#1A1D24"
-textColor = "#E3E5EA"
-font = "sans serif"
-baseRadius = "small"
+primaryColor = "#BCF053"
+backgroundColor = "#04090C"
+secondaryBackgroundColor = "#091015"
+textColor = "#EBEFF2"
+linkColor = "#BDC6CA"
+borderColor = "#30393F"
+dataframeBorderColor = "#20282C"
+dataframeHeaderBackgroundColor = "#091015"
+font = "Geologica:https://fonts.googleapis.com/css2?family=Geologica:wght@200..500&display=swap"
+baseFontWeight = 300
+headingFontWeights = [300, 300, 400, 400, 400, 400]
+metricValueFontWeight = 200
+baseRadius = "4px"
+buttonRadius = "full"
+showSidebarBorder = true
+
+[theme.sidebar]
+backgroundColor = "#091015"
+secondaryBackgroundColor = "#111A1F"
