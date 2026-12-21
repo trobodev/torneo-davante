@@ -33,6 +33,7 @@ st.set_page_config(
     page_title="Press Start - Torneo Davante",
     page_icon=str(Path(__file__).parent / "icono_davante.png"),
     layout="wide",
+    initial_sidebar_state=380,  # barra lateral algo más ancha por defecto (px)
 )
 
 # Logo arriba a la izquierda; con la barra lateral cerrada se ve solo el icono
@@ -83,12 +84,12 @@ def cargar_participantes(url: str):
 
 
 # Texto oscuro en el botón principal: el tema no tiene opción para el color
-# del texto y, por defecto, sale blanco sobre el lima (no se lee)
+# del texto y, por defecto, sale blanco sobre el verde (no se lee)
 st.markdown(
     """<style>
     [data-testid="stBaseButton-primary"],
-    [data-testid="stBaseButton-primary"] p { color: #0F1703 !important; }
-    [data-testid="stBaseButton-primary"]:hover { background-color: #CCFC76 !important; }
+    [data-testid="stBaseButton-primary"] p { color: #0A1A0C !important; }
+    [data-testid="stBaseButton-primary"]:hover { background-color: #7CE284 !important; }
     </style>""",
     unsafe_allow_html=True,
 )
@@ -116,7 +117,8 @@ url = url_por_defecto()
 if not url:
     st.sidebar.error("Falta la URL del CSV. Añádela en Secrets como CSV_URL.")
 
-if st.sidebar.button("🔄 Actualizar participantes", width="stretch", type="primary"):
+if st.sidebar.button("Actualizar participantes", icon=":material/refresh:",
+                     width="stretch", type="primary"):
     cargar_participantes(url)
 elif not st.session_state.intentado and url:
     cargar_participantes(url)  # primera carga automática
@@ -165,18 +167,24 @@ st.sidebar.caption(
     "**Press Start - Torneo Davante**  \n"
     "Diseño y desarrollo: **Roberto Trobo**.  \n"
     "Python + Streamlit - [Código en GitHub](https://github.com/trobodev/torneo-davante)  \n"
+    "Tema visual: [Vantage, de Hallmark](https://github.com/nutlope/hallmark) (MIT)  \n"
     "© 2026. Todos los derechos reservados."
 )
 
 # --- CABECERA ---
-st.caption("EMPAREJAMIENTOS")
 # En una columna para que en el móvil se adapte al ancho de la pantalla
-col_titulo, _ = st.columns([3, 2])
+col_titulo, _ = st.columns([1, 2])
 col_titulo.image(str(Path(__file__).parent / "titulo_press_start.png"), width="stretch")
+st.markdown(
+    "**Torneo de videojuegos Davante.** Los participantes se validan en la puerta con el QR "
+    "y aquí se sortean las partidas de cada juego: Counter-Strike, League of Legends, "
+    "Rocket League y Fall Guys. Pulsa **Actualizar participantes** para cargar a los "
+    "validados y genera los emparejamientos en la pestaña de cada juego."
+)
 
 df = st.session_state.participantes
 if df is None:
-    st.info("Todavía no hay participantes cargados. Pulsa **🔄 Actualizar participantes** en la barra lateral.")
+    st.info("Todavía no hay participantes cargados. Pulsa **Actualizar participantes** en la barra lateral.")
     st.stop()
 
 st.caption(
@@ -276,7 +284,7 @@ def mostrar_juego(juego: str, cfg: dict):
         st.info(f"Hacen falta al menos {minimo} jugadores para generar emparejamientos.")
         return
 
-    if st.button("🎲 Generar emparejamientos", key=f"generar_{juego}"):
+    if st.button("Generar emparejamientos", icon=":material/shuffle:", key=f"generar_{juego}"):
         generar(juego, cfg, df_juego)
 
     res = st.session_state.resultados.get(juego)
