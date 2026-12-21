@@ -1,7 +1,7 @@
 # Tema basado en "Vantage" de Hallmark (github.com/nutlope/hallmark, licencia MIT)
 [theme]
 base = "dark"
-primaryColor = "#BCF053"
+primaryColor = "#5FD068"
 backgroundColor = "#04090C"
 secondaryBackgroundColor = "#091015"
 textColor = "#EBEFF2"
