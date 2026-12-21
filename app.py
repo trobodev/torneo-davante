@@ -173,9 +173,11 @@ st.sidebar.caption(
 
 # --- CABECERA ---
 # En una columna para que en el móvil se adapte al ancho de la pantalla
-col_titulo, _ = st.columns([1, 2])
+# Título a la izquierda y descripción a la derecha, centrados en vertical
+# (en el móvil las columnas se apilan: título arriba, descripción debajo)
+col_titulo, col_desc = st.columns([1, 2], gap="large", vertical_alignment="center")
 col_titulo.image(str(Path(__file__).parent / "titulo_press_start.png"), width="stretch")
-st.markdown(
+col_desc.markdown(
     "**Torneo de videojuegos Davante.** Los participantes se validan en la puerta con el QR "
     "y aquí se sortean las partidas de cada juego: Counter-Strike, League of Legends, "
     "Rocket League y Fall Guys. Pulsa **Actualizar participantes** para cargar a los "
