@@ -53,7 +53,7 @@ CONFIG_INICIAL = {
     "Fall Guys":         {"formato": "Partidas grupales", "tam": 10, "icono": ":material/emoji_events:"},
 }
 TAM_POR_DEFECTO = {"Equipos": 5, "Partidas grupales": 10}
-COLOR_ACENTO = "#5B8DEF"  # el mismo que primaryColor en .streamlit/config.toml
+COLOR_ACENTO = "#86A3B3"  # gris acero del tema Vantage (el lima se reserva para lo principal)
 
 
 def url_por_defecto() -> str:
@@ -80,6 +80,18 @@ def cargar_participantes(url: str):
     st.session_state.duplicados = duplicados
     st.session_state.actualizado = ahora()
     st.session_state.error = None
+
+
+# Texto oscuro en el botón principal: el tema no tiene opción para el color
+# del texto y, por defecto, sale blanco sobre el lima (no se lee)
+st.markdown(
+    """<style>
+    [data-testid="stBaseButton-primary"],
+    [data-testid="stBaseButton-primary"] p { color: #0F1703 !important; }
+    [data-testid="stBaseButton-primary"]:hover { background-color: #CCFC76 !important; }
+    </style>""",
+    unsafe_allow_html=True,
+)
 
 
 # --- ESTADO DE LA SESIÓN ---
